@@ -70,6 +70,10 @@ const MODE_VALUES: Record<HeaterMode, number> = {
     antifrost: 5,
 };
 
+const MODE_NAMES: Record<number, HeaterMode> = Object.fromEntries(
+  Object.entries(MODE_VALUES).map(([name, value]) => [value, name])
+) as Record<number, HeaterMode>;
+
 function isHeaterMode(value: string): value is HeaterMode {
     return value in MODE_VALUES;
 }
@@ -416,12 +420,44 @@ function Minutes2HoursMinutes(totalMinutes: number): {hour: number; minute: numb
     const minute = totalMinutes % 60;
     return {hour, minute};
 }
+function formatTime(slot: number): string {
+  const h = Math.floor(slot / 2);
+  const m = slot % 2 === 1 ? "30" : "00";
+  return `${String(h).padStart(2, "0")}:${m}`;
+}
 
 const zhtPt01Schedule: Tuya.ValueConverterSingle = {
-    from: (v): string => {
+    from: (hours: number[]): string => {
         logger.debug("in zhtPt01Schedule:from", NS);
-        console.log(v);
-        return "";
+        if (hours.length !== 24) throw new Error(`Expected 24 values, got ${hours.length}`);
+
+        // 1. Unpack each value into its two half-hour values
+        const halfHours: number[] = [];
+        for (let h = 0; h < 24; h++) {
+            const byte = hours[h];
+            if (!Number.isInteger(byte) || byte < 0 || byte > 0xff) {
+            throw new Error(`Invalid value ${byte} at index ${h}`);
+            }
+            const v1 = byte >> 4;
+            const v2 = byte & 0x0f;
+            if (v1 === 0 || v2 === 0 || !(v1 in MODE_NAMES) || !(v2 in MODE_NAMES)) {
+            throw new Error(`Invalid mode value 0x${byte.toString(16).padStart(2, "0")} in byte ${h}`);
+            }
+            halfHours.push(v1, v2);
+        }
+
+        // 2. Emit a key wherever the mode changes (circular, so a change at 00:00 is caught)
+        const schedule: Record<string, HeaterMode> = {};
+        for (let i = 0; i < 48; i++) {
+            const prev = i > 0 ? halfHours[i - 1] : halfHours[47];
+            if (halfHours[i] !== prev) {
+            schedule[formatTime(i)] = MODE_NAMES[halfHours[i]];
+            }
+        }
+
+        const out = JSON.stringify(schedule);
+        logger.debug(`in zhtPt01Schedule:from : ${out}`, NS);
+        return out;
     },
     to: (scheduleJson: string): number[] => {
         // 1. Parse the JSON const into change points, in JSON key order (no sorting)
