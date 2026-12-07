@@ -70,7 +70,7 @@ const MODE_VALUES: Record<HeaterMode, number> = {
     antifrost: 5,
 };
 
-const MODE_NAMES: Record<number, HeaterMode> = Object.fromEntries(  Object.entries(MODE_VALUES).map(([name, value]) => [value, name])) as Record<
+const MODE_NAMES: Record<number, HeaterMode> = Object.fromEntries(Object.entries(MODE_VALUES).map(([name, value]) => [value, name])) as Record<
     number,
     HeaterMode
 >;
