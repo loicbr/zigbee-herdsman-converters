@@ -464,6 +464,7 @@ const zhtPt01Schedule: Tuya.ValueConverterSingle = {
     },
     to: (scheduleJson: string): number[] => {
         // 1. Parse the JSON const into change points, in JSON key order (no sorting)
+        logger.debug(`in zhtPt01Schedule:to : ${scheduleJson}`, NS);
         const changes = (Object.entries(JSON.parse(scheduleJson)) as [string, string][]).map(([time, mode]) => {
             console.log(time);
             console.log(mode);
@@ -500,7 +501,7 @@ const zhtPt01Schedule: Tuya.ValueConverterSingle = {
         for (let h = 0; h < 24; h++) {
             hours.push((halfHours[2 * h] << 4) + halfHours[2 * h + 1]);
         }
-
+        console.log(hours)
         return hours;
     },
 };
