@@ -501,7 +501,7 @@ const zhtPt01Schedule: Tuya.ValueConverterSingle = {
         for (let h = 0; h < 24; h++) {
             hours.push((halfHours[2 * h] << 4) + halfHours[2 * h + 1]);
         }
-        console.log(hours)
+        console.log(hours);
         return hours;
     },
 };
